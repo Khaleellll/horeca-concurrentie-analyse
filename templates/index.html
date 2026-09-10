@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <title>HORECA Concurrentie-analyse</title>
+</head>
+<body>
+    <h1>HORECA Concurrentie-analyse</h1>
+    <form method="POST" action="/">
+        <label for="address">Adres:</label><br>
+        <input type="text" id="address" name="address" size="50" required value="{{ address_value or '' }}"><br><br>
+
+        <label for="category">Categorie:</label><br>
+        <select id="category" name="category">
+            <option value="cafe" {% if selected_category == "cafe" %}selected{% endif %}>Café</option>
+            <option value="restaurant" {% if selected_category == "restaurant" %}selected{% endif %}>Restaurant</option>
+            <option value="hotel" {% if selected_category == "hotel" %}selected{% endif %}>Hotel</option>
+        </select><br><br>
+
+        <button type="submit">Zoek</button>
+    </form>
+
+    {% if error %}
+        <p style="color:red;">{{ error }}</p>
+    {% endif %}
+
+    {% if location %}
+        <p><strong>Gevonden adres:</strong> {{ location.display_name }}</p>
+        <p><strong>Zoekstraal:</strong> {{ radius }} meter</p>
+        <p><strong>Totaal aantal gevonden zaken binnen {{ radius }}m:</strong> {{ total_count }}</p>
+        {% if closest_distance is not none %}
+            <p><strong>Afstand dichtstbijzijnde concurrent:</strong> {{ closest_distance }} meter</p>
+        {% endif %}
+
+        {% if assessment_text %}
+            <h2>Concurrentiebeoordeling</h2>
+            <p>{{ assessment_text }}</p>
+            <p><em>Let op: OpenStreetMap-data kan onvolledig of verouderd zijn; beschouw dit als een indicatie, niet als een volledig marktonderzoek.</em></p>
+        {% endif %}
+
+        {% if establishments %}
+            <h2>Top 5 dichtstbijzijnde zaken</h2>
+            <table border="1" cellpadding="6">
+                <tr>
+                    <th>Naam</th>
+                    <th>Type</th>
+                    <th>Website</th>
+                    <th>Afstand (m)</th>
+                </tr>
+                {% for e in establishments %}
+                <tr>
+                    <td>{{ e.name }}</td>
+                    <td>{{ e.type }}</td>
+                    <td>
+                        {% if e.website %}
+                            <a href="{{ e.website }}" target="_blank">Website</a>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>{{ e.distance }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+            {% if total_count < 5 %}
+                <p><em>Let op: er zijn minder dan 5 zaken gevonden binnen de straal.</em></p>
+            {% endif %}
+        {% else %}
+            <p>Geen zaken gevonden binnen {{ radius }} meter.</p>
+        {% endif %}
+
+        <h2>PDF-rapport</h2>
+        <form method="POST" action="/report">
+            <input type="hidden" name="address" value="{{ address_value }}">
+            <input type="hidden" name="category" value="{{ selected_category }}">
+            <button type="submit">Genereer PDF-rapport</button>
+        </form>
+    {% endif %}
+</body>
+</html>
