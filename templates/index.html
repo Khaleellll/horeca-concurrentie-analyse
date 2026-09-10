@@ -37,6 +37,10 @@
             <p>{{ assessment_text }}</p>
             <p><em>Let op: OpenStreetMap-data kan onvolledig of verouderd zijn; beschouw dit als een indicatie, niet als een volledig marktonderzoek.</em></p>
         {% endif %}
+        {% if ai_narrative %}
+            <h2>AI-gegenereerde interpretatie <em style="font-size: 0.7em;">(AI-assisted)</em></h2>
+            <p>{{ ai_narrative }}</p>
+        {% endif %}
 
         {% if establishments %}
             <h2>Top 5 dichtstbijzijnde zaken</h2>

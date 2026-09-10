@@ -98,6 +98,46 @@ def generate_competition_assessment(total_count, closest_distance, category):
     )
     return level, text
 
+def generate_ai_narrative(total_count, closest_distance, category, radius, address):
+    """Genereert een korte, AI-gegenereerde business-interpretatie via Azure OpenAI."""
+    base_url = os.environ.get("AZURE_OPENAI_BASE_URL")
+    api_key = os.environ.get("AZURE_OPENAI_API_KEY")
+
+    if not base_url or not api_key:
+        return None  # geen key ingesteld, sla deze stap gewoon over
+
+    prompt = (
+        f"Je bent een data-analist. Schrijf een korte, zakelijke interpretatie (2-3 zinnen, in het Nederlands) "
+        f"voor een HORECA-ondernemer die overweegt een {category} te openen op adres: {address}. "
+        f"Feiten: binnen een straal van {radius} meter zijn {total_count} vergelijkbare zaken gevonden. "
+        f"De dichtstbijzijnde concurrent bevindt zich op {closest_distance if closest_distance is not None else 'onbekende'} meter. "
+        f"Gebruik alleen deze cijfers, verzin geen aanvullende feiten."
+    )
+
+    try:
+        response = requests.post(
+            f"{base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "model": "gpt-5.6-luna",
+                "messages": [{"role": "user", "content": prompt}],
+                "max_completion_tokens": 150
+            },
+            timeout=20
+        )
+        response.raise_for_status()
+        data = response.json()
+        return data["choices"][0]["message"]["content"].strip()
+    except requests.exceptions.HTTPError as e:
+        print(f"AI-narratief HTTPError: {e}")
+        print(f"Response body: {e.response.text}")
+        return None
+    except Exception as e:
+        print(f"AI-narratief genereren mislukt: {e}")
+        return None
 
 def run_search(address, category):
     """Voert de volledige zoekopdracht uit en geeft alle relevante data terug."""
@@ -111,6 +151,7 @@ def run_search(address, category):
     closest_distance = all_results[0]["distance"] if all_results else None
     establishments = all_results[:5]
     level, assessment_text = generate_competition_assessment(total_count, closest_distance, category)
+    ai_narrative = generate_ai_narrative(total_count, closest_distance, category, RADIUS_METERS, address)
 
     return {
         "location": location,
@@ -118,7 +159,8 @@ def run_search(address, category):
         "total_count": total_count,
         "closest_distance": closest_distance,
         "assessment_text": assessment_text,
-        "category": category
+        "category": category,
+        "ai_narrative": ai_narrative
     }
 
 
@@ -169,6 +211,7 @@ format:
 ## Concurrentiebeoordeling
 
 {data['assessment_text']}
+{chr(10) + chr(10) + "## AI-gegenereerde interpretatie (AI-assisted)" + chr(10) + chr(10) + data['ai_narrative'] if data.get('ai_narrative') else ""}
 
 ## Beperkingen
 
@@ -189,6 +232,7 @@ def home():
     selected_category = "cafe"
     assessment_text = None
     address_value = ""
+    ai_narrative = None
 
     if request.method == "POST":
         address = request.form.get("address", "").strip()
@@ -208,9 +252,11 @@ def home():
                 total_count = result["total_count"]
                 closest_distance = result["closest_distance"]
                 assessment_text = result["assessment_text"]
+                ai_narrative = result["ai_narrative"]
 
     return render_template(
         "index.html",
+        ai_narrative=ai_narrative,
         location=location,
         error=error,
         establishments=establishments,
@@ -257,4 +303,4 @@ def report():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=True, port=5050)

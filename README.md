@@ -11,12 +11,16 @@ rond een potentiële locatie te analyseren, met behulp van OpenStreetMap-data
 - Toont de 5 dichtstbijzijnde zaken met naam, type, website en afstand
 - Genereert een regelgebaseerde, transparante concurrentiebeoordeling
 - Exporteert een PDF-rapport via Quarto/Typst met alle bevindingen
+- **Optioneel:** genereert een korte, AI-gegenereerde interpretatie (via Azure
+  OpenAI / GPT-5.6-luna) bovenop de regelgebaseerde conclusie, duidelijk
+  gelabeld als "AI-assisted"
 
 ## Stack
 
 - Python / Flask
 - OpenStreetMap: Nominatim (geocoding) en Overpass (venue-data)
 - Quarto + Typst voor PDF-rapportage
+- Azure OpenAI (GPT-5.6-luna) voor de optionele AI-narratieve tekst
 
 ## Lokaal draaien
 
@@ -28,6 +32,17 @@ python3 app.py
 ```
 
 Open daarna `http://127.0.0.1:5000` in je browser.
+
+Voor de optionele AI-narratieve tekst moeten de volgende environment variables
+ingesteld zijn (bijv. in `~/.zprofile`):
+
+```bash
+export AZURE_OPENAI_BASE_URL="..."
+export AZURE_OPENAI_API_KEY="..."
+```
+
+Zonder deze variables werkt de rest van de app gewoon door; de AI-sectie wordt
+dan simpelweg overgeslagen.
 
 ## Reflectie
 
@@ -49,14 +64,24 @@ Een paar dingen liepen niet meteen goed:
   tussen deze Quarto-versie en de standaard linkkleur-instelling.
 - De Overpass API gaf af en toe een `504 Gateway Timeout`, omdat het een gratis,
   publieke server is die soms overbelast raakt.
+- Bij de optionele AI-narratieve uitbreiding gaf de Azure-deployment van
+  GPT-5.6-luna twee opeenvolgende `400 Bad Request`-fouten: eerst omdat de
+  parameter `max_tokens` niet ondersteund werd (moest `max_completion_tokens`
+  zijn), en daarna omdat `temperature` alleen de standaardwaarde (1) accepteert
+  bij dit model.
 
 **Welk probleem heb je opgelost door te itereren met je coding harness?**
-De Typst/Quarto-linkcolor-fout was het lastigst: de eerste fix (`colorlinks: false`)
-loste het niet volledig op, pas door ook expliciet een geldige hex-kleur
-(`linkcolor: "000000"`, `urlcolor: "000000"`) op te geven in de YAML-header van het
-`.qmd`-bestand werkte de PDF-generatie stabiel. Dit liet goed zien hoe belangrijk
-het is om de exacte foutmelding te lezen in plaats van alleen de eerste voor de
-hand liggende oplossing te proberen.
+De Typst/Quarto-linkcolor-fout was het lastigst binnen de kernopdracht: de eerste
+fix (`colorlinks: false`) loste het niet volledig op, pas door ook expliciet een
+geldige hex-kleur (`linkcolor: "000000"`, `urlcolor: "000000"`) op te geven in de
+YAML-header van het `.qmd`-bestand werkte de PDF-generatie stabiel.
+
+Bij de optionele AI-uitbreiding was het itereren nog directer zichtbaar: door de
+`except`-blokken tijdelijk uit te breiden zodat de volledige Azure-foutmelding
+(`response.text`) werd geprint, kon ik in twee stappen precies zien welke
+parameter het model niet accepteerde, in plaats van te gokken naar de oorzaak.
+Dit liet goed zien hoe belangrijk het is om de exacte foutmelding te lezen in
+plaats van alleen de eerste voor de hand liggende oplossing te proberen.
 
 **Wat begrijp je nog niet / wil je bespreken in de workshop?**
 Ik heb geprobeerd Claude Code te koppelen aan de door de opleiding aangeboden
