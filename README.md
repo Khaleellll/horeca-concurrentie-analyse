@@ -31,7 +31,7 @@ pip install flask requests
 python3 app.py
 ```
 
-Open daarna `http://127.0.0.1:5000` in je browser.
+Open daarna `http://127.0.0.1:5050` in je browser.
 
 Voor de optionele AI-narratieve tekst moeten de volgende environment variables
 ingesteld zijn (bijv. in `~/.zprofile`):
